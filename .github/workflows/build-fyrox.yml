@@ -1,0 +1,51 @@
+
+name: Build Fyrox Windows
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 360
+
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check Rust version
+        run: |
+          rustc --version
+          cargo --version
+
+      - name: Build Fyrox Editor
+        run: cargo build --package fyroxed --profile editor-standalone
+
+      - name: Build Project Manager
+        run: cargo build --package fyrox-project-manager --release
+
+      - name: Prepare binaries
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist
+          Copy-Item target/editor-standalone/fyroxed.exe dist/
+          Copy-Item target/release/fyrox-project-manager.exe dist/
+
+      - name: Upload Fyrox
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fyrox-Windows-x64
+          path: dist/
+          compression-level: 6
